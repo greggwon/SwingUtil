@@ -1,10 +1,12 @@
 package org.wonderly.swing;
 
 import java.awt.*;
+import java.lang.reflect.InvocationTargetException;
 import org.wonderly.awt.*;
 import java.util.Timer;
 import java.util.TimerTask;
 import javax.swing.*;
+import java.util.logging.*;
 
 /**
  *  This class is a convience class that provides the facilities of
@@ -61,7 +63,7 @@ import javax.swing.*;
  *
  *  @author <a href="mailto:gregg.wonderly@pobox.com">Gregg Wonderly</a>.
  */
-public abstract class ComponentUpdateThread extends SwingWorker {
+public abstract class ComponentUpdateThread<R> extends SwingWorker<R> {
 	private static Cursor defWaitCrs = new Cursor( Cursor.WAIT_CURSOR );
 	private static Cursor defDefCrs = new Cursor( Cursor.DEFAULT_CURSOR );
 	private Component comp[];
@@ -72,23 +74,27 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 	private boolean enable;
 	private boolean setupSet, finishedSet;
 	private JDialog dlg;
+	private static final Logger log = Logger.getLogger( ComponentUpdateThread.class.getName() );
 
 	/**
 	 *  Set the value of the wait cursor
+	 * @param crs
 	 */
-	public void setWaitCursor( Cursor crs ) {
+	public final void setWaitCursor( Cursor crs ) {
 		waitCrs = crs;
 	}
 
 	/**
 	 *  Set the value of the final/default cursor to leave active
+	 * @param crs
 	 */
-	public void setDefaultCursor( Cursor crs ) {
+	public final void setDefaultCursor( Cursor crs ) {
 		defCrs = crs;
 	}
 
 	/**
 	 *  Get the current value of the wait Cursor
+	 * @return 
 	 */
 	public Cursor getWaitCursor() {
 		return waitCrs;
@@ -96,13 +102,15 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 
 	/**
 	 *  Set default enable state for component manipulation
+	 * @param how
 	 */
-	public void setEnabled( boolean how ) {
+	public final void setEnabled( boolean how ) {
 		enable = how;
 	}
 	
 	/**
 	 *  Get current default enable state for component manipulation
+	 * @return 
 	 */
 	public boolean getEnabled() {
 		return enable;
@@ -110,6 +118,7 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 
 	/**
 	 *  Get the current value of the final/default cursor.
+	 * @return 
 	 */
 	public Cursor getDefaultCursor() {
 		return defCrs;
@@ -117,14 +126,16 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 
 	/**
 	 *  Set the tooltip text to set on the components at setup time
+	 * @param str
 	 */
-	public void setSetupToolTipText( String str ) {
+	public final void setSetupToolTipText( String str ) {
 		setupSet = true;
 		setupTip = str;
 	}
 
 	/**
 	 *  Get the setup tool tip text
+	 * @return 
 	 */
 	public String getSetupToolTipText() {
 		return setupTip;
@@ -132,8 +143,9 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 
 	/**
 	 *  Set the tooltip text to set on the components at finished time
+	 * @param str
 	 */
-	public void setFinishedToolTipText( String str ) {
+	public final void setFinishedToolTipText( String str ) {
 		finishedSet = true;
 		finishTip = str;
 	}
@@ -183,11 +195,12 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 //	}
 	
 	public static void main( String args[] ) {
-		new ComponentUpdateThread( (JFrame)null ) {
-			public Object construct() {
+		new ComponentUpdateThread<Void>( (JFrame)null ) {
+			@Override
+			public Void construct() {
 				try {
 					Thread.sleep(40000);
-				} catch( Exception ex ) {
+				} catch( InterruptedException ex ) {
 				}
 				return null;
 			}
@@ -224,14 +237,14 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 		if( setTip != false && c instanceof JComponent )
 			((JComponent)c).setToolTipText( tip );
 		c.repaint();
-		if( c instanceof Container && c != null ) {
+		if( c instanceof Container ) {
 			Component arr[] = ((Container)c).getComponents();
 			for( int i = 0; i < arr.length; ++i ) {
 				try {
 					if( arr[i] instanceof Component && arr[i] != null )
 						setCompEnabled( (Component) arr[i], how, doEnable, cursor, setTip, tip );
 				} catch( Exception ex ) {
-					ex.printStackTrace();
+					log.log( Level.SEVERE, ex.toString(), ex );
 				}
 			}
 		}
@@ -257,6 +270,7 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 	/**
 	 *  Creates an instance that will show a working dialog parented
 	 *  to the passed frame.
+	 * @param frm
 	 */
 	public ComponentUpdateThread( JFrame frm ) {
 		showDialog( frm );
@@ -267,8 +281,9 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 	
 	/**
 	 *  Creates an instance that will show a working dialog parented
-	 *  to the passed dialog.  Typically this is used when the whole
-	 *  dialog needs to be inaccessible while work is performed.
+	 *  to the passed dialog.Typically this is used when the whole
+  dialog needs to be inaccessible while work is performed.
+	 * @param dlg
 	 *  @see SimpleProgress
 	 */
 	public ComponentUpdateThread( JDialog dlg ) {
@@ -277,22 +292,25 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 
 	/**
 	 *  Shows a dialog that disables access to the indicated frame
+	 * @param frm
 	 */
-	public void showDialog( JFrame frm ) {
+	public final void showDialog( JFrame frm ) {
 		frame = frm;
 		openDialog(true);
 	}
 	
 	/**
 	 *  Shows a dialog that disables access to the indicated dialog
+	 * @param dlg
 	 */
-	public void showDialog( JDialog dlg ) {
+	public final void showDialog( JDialog dlg ) {
 		frame = dlg;
 		openDialog(true);
 	}
 	
 
 	/**
+	 * @param frm
 	 *  @param block passed to JDialog contructor to specify if it is a blocking dialog
 	 */
 	public void showDialog( JFrame frm, boolean block ) {
@@ -301,6 +319,7 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 	}
 	
 	/**
+	 * @param dlg
 	 *  @param block passed to JDialog contructor to specify if it is a blocking dialog
 	 */
 	public void showDialog( JDialog dlg, boolean block ) {
@@ -326,6 +345,7 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 		dlg.pack();
 		dlg.setLocationRelativeTo( frame );
 		new Thread() {
+			@Override
 			public void run() {
 				dlg.setVisible(true);
 				dlg.dispose();
@@ -341,8 +361,17 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 		TimerTask task;
 		JLabel comp;
 		Object del = new Object() {
+			@Override
 			protected void finalize() {
-				task.cancel();
+				try {
+					task.cancel();
+				} finally {
+					try {
+						super.finalize();
+					} catch (Throwable ex) {
+						log.log(Level.SEVERE, ex.toString(), ex);
+					}
+				}
 			}
 		};
 		public ProgressIcon(final JLabel comp) {
@@ -354,22 +383,22 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 				timer = new Timer();
 			}
 			task = new TimerTask() {
+				@Override
 				public void run() {
 					try {
 //						System.out.println("Timer fired" );
-						SwingUtilities.invokeAndWait( new Runnable() {
-							public void run() {
-								comp.paintImmediately( comp.getBounds() );
-							}
+						SwingUtilities.invokeAndWait(() -> {
+							comp.paintImmediately( comp.getBounds() );
 						});
-					} catch( Exception ex ) {
-						ex.printStackTrace();
+					} catch( InterruptedException | InvocationTargetException ex ) {
+						log.log(Level.SEVERE, ex.toString(), ex );
 					}
 				}
 			};
 //			System.out.println("Scheduling painter...");
 			timer.schedule( task, 0, 250 );
 		}
+		@Override
 		public void paintIcon( Component cmp, Graphics g, int x, int y ) {
 //			System.out.println( "Painting icon ("+wh+" > "+inc+") ..."+x+","+y );
 			Color c = new Color( (wh*3)+30, (wh*4)+30, (wh*7)+100 );
@@ -417,9 +446,11 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 				//rad = 0;
 			}			
 		}
+		@Override
 		public int getIconWidth() {
 			return 32;
 		}
+		@Override
 		public int getIconHeight() {
 			return 32;
 		}
@@ -478,6 +509,7 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 	 *     }
 	 *  </pre>
 	 */
+	@Override
 	public void setup() {
 		for( int i = 0; comp != null && i < comp.length; ++i ) {
 			setCompEnabled( comp[i], false, !getEnabled(), waitCrs, setupSet, setupTip  );
@@ -498,6 +530,7 @@ public abstract class ComponentUpdateThread extends SwingWorker {
 	 *     }
 	 *  </pre>
 	 */
+	@Override
 	public void finished() {
 		for( int i = 0; comp != null && i < comp.length; ++i ) {
 			setCompEnabled( comp[i], true, !getEnabled(), defCrs, finishedSet, finishTip );

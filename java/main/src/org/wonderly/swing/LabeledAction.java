@@ -1,9 +1,10 @@
-package org.wonderly.swing;
+package org.wonderly.swing.old;
 
 import java.awt.*;
 import javax.swing.*;
 import java.net.*;
 import java.io.*;
+import org.wonderly.swing.*;
 
 /**
  *  This class provides a simple labeled action that can be associated with

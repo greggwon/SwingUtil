@@ -23,15 +23,15 @@ import java.util.logging.*;
  *
  *  @author Gregg Wonderly <a href="mailto:gregg.wonderly@pobox.com">gregg.wonderly@pobox.com</a>
  */ 
-public abstract class SwingWorker {
-    private Object value;  // see getValue(), setValue()
-    private Thread thread;
-	private Subject subj;
-	private ClassLoader ctxLoader;
-	private AccessControlContext ctx;
-	private Logger log = Logger.getLogger( getClass().getName() );
+public abstract class SwingWorker<R> {
+    private volatile R value;  // see getValue(), setValue()
+    private final Thread thread;
+	private volatile Subject subj;
+	private volatile ClassLoader ctxLoader;
+	private volatile AccessControlContext ctx;
+	private static final Logger log = Logger.getLogger( SwingWorker.class.getName() );
 
-	protected void collectContext() throws PrivilegedActionException {
+	protected final void collectContext() throws PrivilegedActionException {
 		ctxLoader = Thread.currentThread().getContextClassLoader();
 		subj = Subject.getSubject( ctx = AccessController.getContext() );
 	}
@@ -52,22 +52,24 @@ public abstract class SwingWorker {
     /** 
      * Get the value produced by the worker thread, or null if it 
      * hasn't been constructed yet.
+	 * @return 
      */
-    protected synchronized Object getValue() { 
+    protected synchronized R getValue() { 
         return value; 
     }
 
     /** 
      * Set the value produced by worker thread 
      */
-    private synchronized void setValue(Object x) { 
+    private synchronized void setValue(R x) { 
         value = x; 
     }
 
     /** 
      * Compute the value to be returned by the <code>get</code> method. 
+	 * @return 
      */
-    public abstract Object construct();
+    public abstract R construct();
 
     /**
      * Called on the event dispatching thread (not on the worker thread)
@@ -136,6 +138,7 @@ public abstract class SwingWorker {
     
     public abstract class InContextRunnable implements Runnable {
     	public abstract Object doRun();
+		@Override
     	public void run() {
     		Thread th = Thread.currentThread();
     		ClassLoader ld = th.getContextClassLoader();
@@ -144,11 +147,7 @@ public abstract class SwingWorker {
     			if( subj == null ) {
     				doRun();
     			} else {
-    				Subject.doAsPrivileged( subj, new PrivilegedAction() {
-    					public Object run() {
-    						return doRun();
-    					}
-    				}, ctx);
+    				Subject.doAsPrivileged(subj, (PrivilegedAction) this::doRun, ctx);
     			}
     		} finally {
     			th.setContextClassLoader( ld );
@@ -168,32 +167,32 @@ public abstract class SwingWorker {
     	}
   
         final Runnable doFinished = new InContextRunnable() {
+		   @Override
            public Object doRun() { finished(); return null; }
         };
         
         final Runnable doSetup = new InContextRunnable() {
+		   @Override
            public Object doRun() { setup(); return null; }
         };
 
-        Runnable doConstruct = new Runnable() { 
-            public void run() {
-                try {
-	            	SwingUtilities.invokeAndWait( doSetup );
-                    setValue( construct() );
-                } catch( InterruptedException ex ) {
-                	interrupted = ex;
-                } catch( java.lang.reflect.InvocationTargetException ex ) {
-                	target = ex;
-                } finally {
-                    threadVar.clear();
-                }
+        Runnable doConstruct = () -> {
+			try {
+				SwingUtilities.invokeAndWait( doSetup );
+				setValue( construct() );
+			} catch( InterruptedException ex ) {
+				interrupted = ex;
+			} catch( java.lang.reflect.InvocationTargetException ex ) {
+				target = ex;
+			} finally {
+				threadVar.clear();
+			}
+			
+			SwingUtilities.invokeLater(doFinished);
+		};
 
-                SwingUtilities.invokeLater(doFinished);
-            }
-        };
-
-        Thread t = new Thread(doConstruct);
-        threadVar = new ThreadVar(t);
+        thread = new Thread(doConstruct);
+        threadVar = new ThreadVar(thread);
     }
 
     /**

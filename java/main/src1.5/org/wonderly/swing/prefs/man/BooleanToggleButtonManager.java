@@ -1,5 +1,6 @@
 package org.wonderly.swing.prefs.man;
 
+import org.wonderly.swing.prefs.PrefManager;
 import java.util.prefs.*;
 import java.util.logging.*;
 import java.awt.*;
@@ -43,11 +44,11 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
  *  @author Gregg Wonderly <a href="mailto:gregg.wonderly@pobox.com">gregg.wonderly@pobox.com</a>
  */
 public class BooleanToggleButtonManager implements PrefManager<Component> {
-	protected Logger log;
-	protected Preferences pr;
-	protected String pref;
-	protected boolean def;
-	protected boolean val;
+	protected volatile Logger log;
+	protected volatile Preferences pr;
+	protected volatile String pref;
+	protected volatile boolean def;
+	protected volatile boolean val;
 
 	public BooleanToggleButtonManager( Preferences prNode,
 			String prefName, boolean def ) {

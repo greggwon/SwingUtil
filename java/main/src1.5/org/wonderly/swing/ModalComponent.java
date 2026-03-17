@@ -5,7 +5,6 @@ import java.awt.event.*;
 import javax.swing.*;
 import javax.swing.event.*;
 import java.util.*;
-import org.wonderly.awt.Packer;
 import java.util.logging.*;
 import javax.swing.text.JTextComponent;
 import org.wonderly.awt.*;

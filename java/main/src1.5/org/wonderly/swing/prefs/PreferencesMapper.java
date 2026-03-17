@@ -10,6 +10,7 @@ import java.awt.event.*;
 import javax.swing.event.*;
 import org.wonderly.swing.prefs.man.*;
 import org.wonderly.swing.*;
+import org.wonderly.swing.prefs.PrefManager;
 
 /**
 <pre>

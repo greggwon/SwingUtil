@@ -20,31 +20,32 @@ import java.util.logging.*;
  *  @author Gregg Wonderly <a href="mailto:gregg.wonderly@pobox.com">gregg.wonderly@pobox.com</a>
  */
 public abstract class LabeledToggleAction extends LabeledAction {
-	boolean sel;
-	SelectChecker chk;
-	Vector lis;
-	Logger log = Logger.getLogger( getClass().getPackage().toString() );
+	volatile boolean sel;
+	volatile SelectChecker chk;
+	final java.util.List<ActionListener> lis;
+	final Logger log = Logger.getLogger( getClass().getPackage().toString() );
 	
+	@Override
 	public String toString() {
 		return getValue(Action.SHORT_DESCRIPTION)+": "+sel;
 	}
 
 	public void addActionListener( ActionListener l ) {
-		lis.addElement(l);
+		lis.add(l);
 	}
 
 	public void removeActionListener( ActionListener l ) {
-		lis.removeElement(l);
+		lis.remove(l);
 	}
 
 	private void notifyListeners( ActionEvent ev ) {
 		for( int i = 0; i < lis.size(); ++i ) {
-			ActionListener al = (ActionListener)lis.elementAt(i);
+			ActionListener al = (ActionListener)lis.get(i);
 			al.actionPerformed(ev);
 		}
 	}
 	protected void notifyListeners() {
-		notifyListeners( new ActionEvent(this,1,""+new Boolean(isSelected())) );
+		notifyListeners( new ActionEvent(this,1,""+isSelected()) );
 	}
 	public void setSelected( boolean how ) {
 		sel = how;
@@ -59,23 +60,23 @@ public abstract class LabeledToggleAction extends LabeledAction {
 	}
 	public LabeledToggleAction( String desc ) {
 		super(desc);
-		lis = new Vector();
+		lis = new ArrayList<>();
 	}
 	public LabeledToggleAction( Icon icon, String desc ) {
 		super(icon,desc);
-		lis = new Vector();
+		lis = new ArrayList<>();
 	}
 	public LabeledToggleAction( String name, String desc ) {
 		super(name,desc);
-		lis = new Vector();
+		lis = new ArrayList<>();
 	}
 	public LabeledToggleAction( String name, String desc, boolean enabled ) {
 		super( name, desc, enabled );
-		lis = new Vector();
+		lis = new ArrayList<>();
 	}
 	public LabeledToggleAction( Icon icon, String desc, boolean enabled ) {
 		super( icon, desc, enabled );
-		lis = new Vector();
+		lis = new ArrayList<>();
 	}
 	
 	static interface SelectChecker {
@@ -84,90 +85,82 @@ public abstract class LabeledToggleAction extends LabeledAction {
 	}
 
     public void setupToggleFor( final JCheckBoxMenuItem itm ) {
-    	addActionListener( new ActionListener() {
-    		public void actionPerformed( ActionEvent ev ) {
-    			itm.setSelected( isSelected() );
-    			log.fine("selecting: "+itm );
-    		}
-    	});
+    	addActionListener((ActionEvent ev) -> {
+			itm.setSelected( isSelected() );
+			log.log(Level.FINE, "selecting: {0}", itm);
+		});
     	chk = new SelectChecker() {
+			@Override
     		public boolean isSelected() {
     			return itm.isSelected();
     		}
+			@Override
     		public void setSelected( boolean how ) {
     			itm.setSelected(how);
     		}
     	};
-    	itm.addActionListener( new ActionListener() {
-    		public void actionPerformed( ActionEvent ev ) {
-    			sel = true;
-    		}
-    	});
+    	itm.addActionListener((ActionEvent ev) -> {
+			sel = true;
+		});
     }
 
     public void setupToggleFor( final JToggleButton itm ) {
-    	addActionListener( new ActionListener() {
-    		public void actionPerformed( ActionEvent ev ) {
-    			itm.setSelected( isSelected() );
-    			log.fine("selecting: "+itm );
-    		}
-    	});
+    	addActionListener((ActionEvent ev) -> {
+			itm.setSelected( isSelected() );
+			log.log(Level.FINE, "selecting: {0}", itm);
+		});
     	chk = new SelectChecker() {
+			@Override
     		public boolean isSelected() {
     			return itm.isSelected();
     		}
+			@Override
     		public void setSelected( boolean how ) {
     			itm.setSelected(how);
     		}
     	};
-    	itm.addActionListener( new ActionListener() {
-    		public void actionPerformed( ActionEvent ev ) {
-    			sel = true;
-    		}
-    	});
+    	itm.addActionListener((ActionEvent ev) -> {
+			sel = true;
+		});
     }
 
     public void setupToggleFor( final JRadioButton itm ) {
-    	addActionListener( new ActionListener() {
-    		public void actionPerformed( ActionEvent ev ) {
-    			itm.setSelected( isSelected() );
-    			log.fine("selecting: "+itm );
-    		}
-    	});
+    	addActionListener((ActionEvent ev) -> {
+			itm.setSelected( isSelected() );
+			log.log(Level.FINE, "selecting: {0}", itm);
+		});
     	chk = new SelectChecker() {
+			@Override
     		public boolean isSelected() {
     			return itm.isSelected();
     		}
+			@Override
     		public void setSelected( boolean how ) {
     			itm.setSelected(how);
     		}
     	};
-    	itm.addActionListener( new ActionListener() {
-    		public void actionPerformed( ActionEvent ev ) {
-    			sel = true;
-    		}
-    	});
+    	itm.addActionListener((ActionEvent ev) -> {
+			sel = true;
+		});
     }
 
     public void setupToggleFor( final JCheckBox itm ) {
-    	addActionListener( new ActionListener() {
-    		public void actionPerformed( ActionEvent ev ) {
-    			itm.setSelected( isSelected() );
-    			log.fine("selecting: "+itm );
-    		}
-    	});
+    	addActionListener((ActionEvent ev) -> {
+			itm.setSelected( isSelected() );
+			log.log(Level.FINE, "selecting: {0}", itm);
+		});
     	chk = new SelectChecker() {
+			@Override
     		public boolean isSelected() {
     			return itm.isSelected();
     		}
+			@Override
     		public void setSelected( boolean how ) {
     			itm.setSelected(how);
     		}
     	};
-    	itm.addActionListener( new ActionListener() {
-    		public void actionPerformed( ActionEvent ev ) {
-    			sel = true;
-    		}
-    	});
+    	itm.addActionListener((ActionEvent ev) -> {
+			sel = true;
+		});
     }
 }

@@ -1,5 +1,6 @@
 package org.wonderly.swing.prefs.man;
 
+import org.wonderly.swing.prefs.PrefManager;
 import java.awt.*;
 import java.util.prefs.*;
 import java.util.logging.*;
@@ -43,11 +44,11 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
  *  @author Gregg Wonderly <a href="mailto:gregg.wonderly@pobox.com">gregg.wonderly@pobox.com</a>
  */
 public class StringTextFieldManager implements PrefManager<Component> {
-	protected Logger log;
-	protected Preferences pr;
-	protected String pref;
-	protected String def;
-	protected String val;
+	protected volatile Logger log;
+	protected volatile Preferences pr;
+	protected volatile String pref;
+	protected volatile String def;
+	protected volatile String val;
 
 	public StringTextFieldManager( Preferences prNode, String prefName, String def ) {
 		// Chop of classname and last package component for logger.

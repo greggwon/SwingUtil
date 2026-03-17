@@ -1,5 +1,6 @@
 package org.wonderly.swing.prefs.man;
 
+import org.wonderly.swing.prefs.PrefManager;
 import java.awt.*;
 import java.util.prefs.*;
 import java.util.logging.*;
@@ -42,11 +43,12 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
  *  @author Gregg Wonderly <a href="mailto:gregg.wonderly@pobox.com">gregg.wonderly@pobox.com</a>
  */
 public class IntTextFieldManager implements PrefManager<Component> {
-	protected Logger log;
-	protected Preferences pr;
-	protected String pref;
-	int def;
-	
+	protected volatile Logger log;
+	protected volatile Preferences pr;
+	protected volatile String pref;
+	volatile int def;
+	volatile int val;
+
 	public IntTextFieldManager( Preferences prNode, String prefName, int def ) {
 		// Chop of classname and last package component for logger.
 		String p = getClass().getName();
@@ -61,7 +63,7 @@ public class IntTextFieldManager implements PrefManager<Component> {
 		pref = prefName;
 	}
 
-	int val;
+	@Override
 	public boolean prepare( Component comp ) {
 		JTextField fl = (JTextField)comp;
 		String str = fl.getText();
@@ -75,17 +77,17 @@ public class IntTextFieldManager implements PrefManager<Component> {
 		return false;
 	}
 
+	@Override
 	public boolean commit( Component comp ) {
 		pr.putInt( pref, val );
 		return true;
 	}
 
+	@Override
 	public void setValueIn( final Component comp ) {
-		SwingUtilities.invokeLater( new Runnable() {
-			public void run() {
-				JTextField fl = (JTextField)comp;
-				fl.setText( pr.getInt( pref, def )+"" );
-			}
+		SwingUtilities.invokeLater(() -> {
+			JTextField fl = (JTextField)comp;
+			fl.setText( pr.getInt( pref, def )+"" );
 		});
 	}	
 }

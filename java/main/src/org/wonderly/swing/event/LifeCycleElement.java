@@ -1,4 +1,5 @@
-package org.wonderly.swing.event;
+package org.wonderly.swing.event.old;
+import org.wonderly.swing.*;
 
 /**
  *  A place holder interface for use with ElementLifeCycleManager

@@ -1,5 +1,6 @@
 package org.wonderly.swing.prefs.man;
 
+import org.wonderly.swing.prefs.PrefManager;
 import java.util.prefs.*;
 import java.util.logging.*;
 import javax.swing.*;
@@ -44,16 +45,16 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
  *  @author Gregg Wonderly <a href="mailto:gregg.wonderly@pobox.com">gregg.wonderly@pobox.com</a>
  */
 public class WindowManager implements PrefManager<Component> {
-	protected Logger log;
-	protected Preferences pr;
-	protected String pref;
-	protected Point defLoc;
-	protected Point valLoc;
-	protected Dimension defSz;
-	protected Dimension valSz;
-	protected boolean ismax;
-	protected boolean ismin;
-	protected boolean isvis;
+	protected volatile Logger log;
+	protected volatile Preferences pr;
+	protected volatile String pref;
+	protected volatile Point defLoc;
+	protected volatile Point valLoc;
+	protected volatile Dimension defSz;
+	protected volatile Dimension valSz;
+	protected volatile boolean ismax;
+	protected volatile boolean ismin;
+	protected volatile boolean isvis;
 
 	public WindowManager( Preferences prNode,
 			String prefName, Point loc, Dimension sz ) {

@@ -4,9 +4,11 @@ import javax.swing.plaf.basic.*;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
+import java.net.URL;
 import org.wonderly.awt.*;
 import java.util.logging.*;
 import java.util.*;
+import java.util.function.Consumer;
 
 /**
 <pre>
@@ -43,17 +45,18 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
  *  This class is a subclass of JTabbedPane which provides tab close buttons.
  */
 public class CloseableTabbedPane extends JTabbedPane {
-	private Logger log = Logger.getLogger( getClass().getName() );
-	private Vector<TabCloseListener> tlis = new Vector<TabCloseListener>();
-	private Vector<Integer>unclosable = new Vector<Integer>();
+	private final Logger log = Logger.getLogger( getClass().getName() );
+	private final Vector<TabCloseListener> tlis = new Vector<TabCloseListener>();
+	private final Vector<Integer>unclosable = new Vector<Integer>();
 	private volatile MyTabbedPaneUI ui;
 
 	/**
-	 *  Tyically, the last tab open is not closable.  So, call this method with a
-	 *  tab number and that tab will not contain a close icon.  If you monitor
-	 *  with a {@link TabCloseListener}, you can use {@link #getTabCount()} and
+	 *  Tyically, the last tab open is not closable.So, call this method with a
+  tab number and that tab will not contain a close icon.  If you monitor
+  with a {@link TabCloseListener}, you can use {@link #getTabCount()} and
 	 *  when it is 1, you can call {@link #setUncloseableTab(int)}(0) to make the
 	 *  last tab unclosable.
+	 * @param val
 	 *  @see #setCloseableTab(int);
 	 */
 	public void setUnclosableTab( int val ) {
@@ -63,17 +66,20 @@ public class CloseableTabbedPane extends JTabbedPane {
 	}
 	/**
 	 *  Use this method to reverse the actions of {@link #setUnclosableTab(int)}
+	 * @param val
 	 */
 	public void setClosableTab( int val ) {
 		unclosable.removeElement( val );
 	}
-	/** Add a tab close listener. On close events, the listener is responsible
-	 *  for deleting the tab or otherwise reacting to the event.
+	/** *  Add a tab close listener.On close events, the listener is responsible
+  for deleting the tab or otherwise reacting to the event.
+	 * @param lis
 	 */
 	public void addTabCloseListener( TabCloseListener lis ) {
 		tlis.addElement( lis );
 	}
-	/** Remove a tab close listener */
+	/** Remove a tab close listener
+	 * @param lis */
 	public void removeTabCloseListener( TabCloseListener lis ) {
 		tlis.removeElement( lis );
 	}
@@ -83,26 +89,34 @@ public class CloseableTabbedPane extends JTabbedPane {
 		this( JTabbedPane.TOP );
 	}
 
-	/** Create a tabbed pane */
+	/** Create a tabbed pane
+	 * @param placement */
 	public CloseableTabbedPane( int placement ) {
 		this( placement, JTabbedPane.WRAP_TAB_LAYOUT );
 	}
 
-	/** Create a tabbed pane */
+	/** Create a tabbed pane
+	 * @param placement
+	 * @param layout */
 	public CloseableTabbedPane( int placement, int layout ) {
 		super( placement, layout );
 		setUI( ui = new MyTabbedPaneUI(this) );
-		ImageIcon ic = new ImageIcon( getClass().getClassLoader().getResource("close.jpg") );
-		ImageIcon dc = new ImageIcon( getClass().getClassLoader().getResource("down.jpg") );
-		setCloseIcons(ic,dc);
+		URL uic = getClass().getClassLoader().getResource("close.jpg");
+		URL udc = getClass().getClassLoader().getResource("down.jpg");
+		if( uic != null && udc != null ) {
+			ImageIcon ic = new ImageIcon( uic );
+			ImageIcon dc = new ImageIcon( udc );
+			setCloseIcons(ic,dc);
+		}
 	}
 	
-	public void setCloseIcons( ImageIcon ic, ImageIcon downIcon ) {
+	public final void setCloseIcons( ImageIcon ic, ImageIcon downIcon ) {
 		ui.setCloseIcons( ic, downIcon );
 	}
 
 	/**
          *  A text/example main that will show you how this works.
+	 * @param args
 	 */
 	public static void main( String args[] ) {
 		JFrame f = new JFrame( "Testing");
@@ -114,12 +128,10 @@ public class CloseableTabbedPane extends JTabbedPane {
 		final JButton add = new JButton("Add New Tab");
 		pk.pack( add ).gridx(1).gridy(0).inset(4,4,4,4);
 		pk.pack( new JPanel() ).gridx(1).gridy(1).filly();
-		add.addActionListener( new ActionListener() {
-			public void actionPerformed( ActionEvent ev ) {
-				if( tp.getTabCount() >= 1 )
-					tp.setClosableTab(0);
-				tp.add( "Tab-"+cnt[0]++, new JPanel() );
-			}
+		add.addActionListener((ActionEvent ev) -> {
+			if( tp.getTabCount() >= 1 )
+				tp.setClosableTab(0);
+			tp.add( "Tab-"+cnt[0]++, new JPanel() );
 		});
 
 		for( int i = 0; i < 5; ++i ) {
@@ -129,35 +141,34 @@ public class CloseableTabbedPane extends JTabbedPane {
 		f.pack();
 		f.setSize( 700, 500 );
 		f.addWindowListener( new WindowAdapter() {
+			@Override
 			public void windowClosing( WindowEvent ev ) {
 				System.exit(1);
 			}
 		});
-		tp.addTabCloseListener( new TabCloseListener() {
-			public void tabClosed( TabCloseEvent ev ) {
-				int tab = ev.getClosedTab();
-				tp.removeTabAt( tab );
-				if( tp.getTabCount() == 1 )
-					tp.setUnclosableTab(0);
-			}
+		tp.addTabCloseListener((TabCloseEvent ev) -> {
+			int tab = ev.getClosedTab();
+			tp.removeTabAt( tab );
+			if( tp.getTabCount() == 1 )
+				tp.setUnclosableTab(0);
 		});
 		f.setLocationRelativeTo( null );
 		f.setVisible(true);
 	}
 	
 	private void closeTab( int tab ) {
-		log.fine("Closing tab: "+tab+", listeners: "+tlis );
-		if( tlis.size() == 0 )
+		log.log(Level.FINE, "Closing tab: {0}, listeners: {1}", new Object[]{tab, tlis});
+		if( tlis.isEmpty() )
 			return;
 		TabCloseEvent ev = new TabCloseEvent( this, tab );
-		for( TabCloseListener l: tlis ) {
+		tlis.forEach((TabCloseListener l) -> {
 			try {
-				log.finer("Sending close to: "+l );
+				log.log(Level.FINER, "Sending close to: {0}", l);
 				l.tabClosed( ev );
 			} catch( Exception ex ) {
 				log.log( Level.SEVERE, ex.toString(), ex );
 			}
-		}
+		});
 	}
 	
 	public void setCloseSize( int sz ) {
@@ -181,11 +192,13 @@ public class CloseableTabbedPane extends JTabbedPane {
 		}
 
 		public class MouseLis extends MouseAdapter implements MouseMotionListener {
+			@Override
 			public void mouseReleased(MouseEvent e) {
 				closeIdx = -1;
 				tabPane.repaint();
 			}
 
+			@Override
 			public void mouseClicked(MouseEvent e) {
 				if (!tabPane.isEnabled()) {
 					log.finer("clicked, not enabled");
@@ -213,6 +226,7 @@ public class CloseableTabbedPane extends JTabbedPane {
 				}
 			}
 
+			@Override
 			public void mousePressed(MouseEvent e) {
 				if (!tabPane.isEnabled()) {
 					return;
@@ -238,11 +252,13 @@ public class CloseableTabbedPane extends JTabbedPane {
 				tabPane.repaint();
 			}
 	
+			@Override
 			public void mouseDragged(MouseEvent e) {
 				mouseMoved(e);
 				mousePressed(e);
 			}
 		
+			@Override
 			public void mouseMoved(MouseEvent e) {
 				if (tabPane == null || !tabPane.isEnabled()) {
 					log.finer("Tabpane disabled");
@@ -258,12 +274,7 @@ public class CloseableTabbedPane extends JTabbedPane {
 					return;
 				}
 				Rectangle r = closeRectFor( tabIndex );
-				log.finer( "rects[tabIndex].x = "+rects[tabIndex].x+", "+
-					"rects[tabIndex].y="+rects[tabIndex].y+", "+
-					"rects[tabIndex].width="+rects[tabIndex].width+", "+
-					"closeWidth="+closeWidth+", "+
-					"closeWidth/2="+(closeWidth/2)+", "+
-					"m.x="+e.getX()+", m.y="+e.getY()+", r="+r );
+				log.log(Level.FINER, "rects[tabIndex].x = {0}, rects[tabIndex].y={1}, rects[tabIndex].width={2}, closeWidth={3}, closeWidth/2={4}, m.x={5}, m.y={6}, r={7}", new Object[]{rects[tabIndex].x, rects[tabIndex].y, rects[tabIndex].width, closeWidth, closeWidth/2, e.getX(), e.getY(), r});
 				if( r.contains( new Point( e.getX(), e.getY() ) ) )
 					closeOverIdx = tabIndex;
 				else
@@ -283,6 +294,7 @@ public class CloseableTabbedPane extends JTabbedPane {
 		/**
 		 *  Override this to provide extra space on right for close button
 		 */
+		@Override
 		protected int calculateTabWidth(int tabPlacement, int tabIndex, FontMetrics metrics) {
 			int w = super.calculateTabWidth( tabPlacement, tabIndex, metrics );
 			if( mypane.unclosable.contains( tabIndex ) == false )
@@ -294,6 +306,7 @@ public class CloseableTabbedPane extends JTabbedPane {
 		/**
 		 *  Override this to provide extra space on right for close button
 		 */
+		@Override
 		protected int calculateTabHeight(int tabPlacement, int tabIndex, int v ) {
 			int h = super.calculateTabHeight( tabPlacement, tabIndex, v );
 			if( mypane.unclosable.contains( tabIndex ) == false )
@@ -313,6 +326,7 @@ public class CloseableTabbedPane extends JTabbedPane {
 			return closeIdx;
 		}
 
+		@Override
 		protected void paintText(Graphics g, int tabPlacement,
 							 Font font, FontMetrics metrics, int tabIndex,
 							 String title, Rectangle textRect, 
@@ -325,6 +339,7 @@ public class CloseableTabbedPane extends JTabbedPane {
 				title, r, isSelected );
 		}
 
+		@Override
 		protected void paintIcon(Graphics g, int tabPlacement,
 								 int tabIndex, Icon icon, Rectangle iconRect, 
 								 boolean isSelected ) {
@@ -335,6 +350,7 @@ public class CloseableTabbedPane extends JTabbedPane {
 			super.paintIcon( g, tabPlacement, tabIndex, icon, r, isSelected );
 		}
 
+		@Override
 		protected void paintTabBackground(Graphics g, int tabPlacement,
 										  int tabIndex,
 										  int x, int y, int w, int h, 
@@ -358,6 +374,7 @@ public class CloseableTabbedPane extends JTabbedPane {
 			}
 		}
 		
+		@Override
 		protected void installListeners() {
 			super.installListeners();
 			MouseLis mlis = new MouseLis();

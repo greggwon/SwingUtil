@@ -1,4 +1,4 @@
-package org.wonderly.swing;
+package org.wonderly.swing.old;
 
 import javax.swing.*;
 import javax.swing.event.*;
@@ -6,6 +6,7 @@ import java.util.*;
 import java.util.Collections;
 import java.util.List;
 import java.util.AbstractList;
+import org.wonderly.swing.*;
 
 /**
  *  This is an {@link AbstractListModel} subclass that also implements
@@ -22,8 +23,9 @@ import java.util.AbstractList;
 public class VectorListModel extends AbstractListModel 
 	implements List,ComboBoxModel {
 
-	protected Vector delegate = new Vector();
+	protected volatile Vector delegate = new Vector();
 
+	@Override
 	public int getSize() {
 		return delegate.size();
 	}
@@ -69,7 +71,7 @@ public class VectorListModel extends AbstractListModel
 		return comboSel;
 	}
 
-	Object comboSel;
+	private volatile Object comboSel;
 	public void setSelectedItem( Object obj ) {
 		comboSel = obj;
 	}

@@ -28,7 +28,7 @@ import java.net.*;
  *  @author <a href="mailto:gregg.wonderly@pobox.com">Gregg Wonderly</a>.
  */
 public class ActionManager {
-	protected Hashtable actions = new Hashtable();
+	protected Map<String,Action> actions = new HashMap<String,Action>();
 
 	public void defineAction( String key, Action act ) {
 		actions.put( key, act );

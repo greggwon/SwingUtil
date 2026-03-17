@@ -1,5 +1,6 @@
 package org.wonderly.swing.prefs.man;
 
+import org.wonderly.swing.prefs.PrefManager;
 import java.awt.*;
 import java.util.prefs.*;
 import java.util.logging.*;
@@ -45,11 +46,11 @@ OF THE POSSIBILITY OF SUCH DAMAGE.
  *		gregg.wonderly@pobox.com</a>
  */
 public class ListSelectionManager implements PrefManager<Component> {
-	protected Logger log;
-	protected Preferences pr;
-	protected String pref;
-	protected int def;
-	protected int val;
+	protected volatile Logger log;
+	protected volatile Preferences pr;
+	protected volatile String pref;
+	protected volatile int def;
+	protected volatile int val;
 
 	public static void main( String args[] ) {
 		ListSelectionManager lm = 

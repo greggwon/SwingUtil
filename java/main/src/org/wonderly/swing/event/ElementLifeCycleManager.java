@@ -1,4 +1,5 @@
-package org.wonderly.swing.event;
+package org.wonderly.swing.event.old;
+import org.wonderly.swing.*;
 
 /**
  *  This interface is used by the {@link org.wonderly.swing.CircularListModel}

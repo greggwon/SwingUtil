@@ -71,8 +71,8 @@ import javax.swing.SwingUtilities;
  *   th.start();
  * }
  * </pre>
- * @param <R> The returned value for doInBackground
- * @param <P> The type for published values.
+ * @param <R> The returned value for run
+ * @param <P> The type for published values derived from <R> data and other state.
  */
 public class SyncThread<R, P> implements Callable<R> {
 	private final Logger log = Logger.getLogger(getClass().getName());
@@ -117,11 +117,8 @@ public class SyncThread<R, P> implements Callable<R> {
 		Subject createdSubject = null;
 		final AccessControlContext rctx[] = new AccessControlContext[1];
 		try {
-			createdSubject = AccessController.doPrivileged( new PrivilegedExceptionAction<Subject>() {
-				public Subject run() throws Exception {
-					return Subject.getSubject( rctx[0] = AccessController.getContext() );
-				}
-			});
+			createdSubject = AccessController.doPrivileged((PrivilegedExceptionAction<Subject>) () -> 
+					Subject.getSubject( rctx[0] = AccessController.getContext() ));
 			// Everything worked, so set the exception
 			loaded = true;
 		} catch( PrivilegedActionException ex ) {
@@ -143,7 +140,7 @@ public class SyncThread<R, P> implements Callable<R> {
 
 	/**
 	 * Create an instance specifying the set of Components which should be
-	 * disabled while doInBackground() runs.
+	 * disabled while run() runs.
 	 * @param components
 	 */
 	public SyncThread( Component... components ) { 
@@ -153,7 +150,7 @@ public class SyncThread<R, P> implements Callable<R> {
 
 	/**
 	 * Create an instance specifying the set of Actions which should be
-	 * disabled while doInBackground() runs.
+	 * disabled while run() runs.
 	 * @param actions
 	 */
 	public SyncThread( Action... actions ) {
@@ -163,7 +160,7 @@ public class SyncThread<R, P> implements Callable<R> {
 
 	/**
 	 * Create an instance specifying the set of Components and Actions which should be
-	 * disabled while doInBackground() runs.
+	 * disabled while run() runs.
 	 * 
 	 * @param components
 	 * @param actions
@@ -176,6 +173,7 @@ public class SyncThread<R, P> implements Callable<R> {
 	
 	/**
 	 * Returns the value that this thread has calculated and returned from run(). 
+	 * @return 
 	 */
 	public R getValue() { 
 		return value;
@@ -191,11 +189,10 @@ public class SyncThread<R, P> implements Callable<R> {
 
 	/**
 	 * If running as an executor of multiple steps, this returns the value
-	 * which the the last thread returned from run().  Threads can
-	 * pass values to subsequent threads.
-	 * 
-	 * Each threads doInBackground(), can call this method to get the
+	 * which the the last thread returned from run().Threads can
+	 * pass values to subsequent threads.  Each threads doInBackground(), can call this method to get the
 	 * value which the last doInBackground() returned;
+	 * @return
 	 */
 	public Object getLastThreadValue() { return threadVal; }
 
@@ -218,7 +215,7 @@ public class SyncThread<R, P> implements Callable<R> {
 
 	/**
 	 *  Use run() which calls this method.
-	 * @deprecated - use run() so that you don't mistype the case of this method
+	 * @Deprecated - use run() so that you don't mistype the case of this method
 	 *  and get nothing to run.  This method is not abstract because of the
 	 *  history of things where we wanted a new method name and didn't want
 	 *  to break existing code so there was construct() then doInBackground() to
@@ -231,8 +228,8 @@ public class SyncThread<R, P> implements Callable<R> {
 	protected R doInBackground() { return value; }
 
 	/**
-	 * This method will be called in a dedicated thread after setup() has returned.
-	 * This runs outside the EDT in the newly created thread.
+	 * This method will be called in a dedicated thread after setup() has returned.This runs outside the EDT in the newly created thread.
+	 * @return
 	 */
 	protected R run() {
 		return doInBackground();
@@ -242,6 +239,7 @@ public class SyncThread<R, P> implements Callable<R> {
 	 * This method can be used by a Future to invoke this instance
 	 * as callable.  This method executes <code> return value = {@link #run()}; </code>.
 	 */
+	@Override
 	public R call() {
 		return value = run();
 	}
@@ -254,10 +252,12 @@ public class SyncThread<R, P> implements Callable<R> {
 	/** 
 	 * Call publish from {@link #run()} to send preliminary data
 	 * to be processed in the EDT.
+	 * @param value
 	 */
 	protected void publish(final P value) {
 		try {
 			runInSwing(new InContextRunnable() {
+				@Override
 				public Object doRun() {
 					process(value);
 					return null;
@@ -270,6 +270,7 @@ public class SyncThread<R, P> implements Callable<R> {
 
 	/**
 	 * Override this to process data that was sent from {@link #publish()} in the EDT.
+	 * @param value
 	 */
 	protected void process(P value) {}
 
@@ -282,7 +283,7 @@ public class SyncThread<R, P> implements Callable<R> {
 	 */
 	public void add(SyncThread thread) {
 		if (threads == null) {
-			threads = new ArrayList<SyncThread>();
+			threads = new ArrayList<>();
 		}
 		threads.add(thread);
 	}
@@ -309,6 +310,7 @@ public class SyncThread<R, P> implements Callable<R> {
 		// If thread list is null, run as a single thread sequence.
 		if (threads == null) {
 			schedule( new InContextRunnable() {
+				@Override
 				public Object doRun() {
 					runSingle(false);
 					return null;
@@ -317,6 +319,7 @@ public class SyncThread<R, P> implements Callable<R> {
 		// If thread list is not null, run as an executor.	
 		} else {
 			schedule( new InContextRunnable() {
+				@Override
 				public Object doRun() {
 					runAllSteps();
 					return threadVal;
@@ -454,6 +457,7 @@ public class SyncThread<R, P> implements Callable<R> {
 	 */
 	private void doSetup(boolean later) throws InterruptedException {
 		runInSwing(new InContextRunnable() {
+			@Override
 			public Object doRun() {
 				setup();
 				disableComponents();
@@ -464,7 +468,7 @@ public class SyncThread<R, P> implements Callable<R> {
 
 	/**
 	 * Controls the execution of the run() method.  The default
-	 * implementatioin just does <code>value = run();<code>.
+	 * implementation just does <code>value = run();<code>.
 	 * @throws java.lang.RuntimeException
 	 */
 	protected void doRun() throws RuntimeException {
@@ -480,6 +484,7 @@ public class SyncThread<R, P> implements Callable<R> {
 	 */
 	private void doDone(boolean later) throws InterruptedException {
 		runInSwing(new InContextRunnable() {
+			@Override
 			public Object doRun() {
 				enableComponents();
 				done();
@@ -583,6 +588,7 @@ public class SyncThread<R, P> implements Callable<R> {
 			return val;
 		}
 
+		@Override
     	public final void run() {
     		Thread th = Thread.currentThread();
     		ClassLoader ld = null;
@@ -601,11 +607,7 @@ public class SyncThread<R, P> implements Callable<R> {
     			if( !setLoader || subj == null ) {
     				val = doRun();
     			} else {
-    				Subject.doAsPrivileged( subj, new PrivilegedAction<T>() {
-    					public T run() {
-    						return doRun();
-    					}
-    				}, ctx);
+					T doAsPrivileged = Subject.doAsPrivileged(subj, (PrivilegedAction<T>) () -> doRun(), ctx);
     			}
     		} finally {
 				try {

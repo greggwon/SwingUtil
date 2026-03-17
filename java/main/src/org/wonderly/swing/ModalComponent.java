@@ -1,4 +1,4 @@
-package org.wonderly.swing;
+package org.wonderly.swing.old;
 
 import java.awt.*;
 import java.awt.event.*;
@@ -6,6 +6,8 @@ import javax.swing.*;
 import javax.swing.event.*;
 import java.util.*;
 import java.util.logging.*;
+import org.wonderly.swing.*;
+
 
 /**
  *  This class provides a mechanism for associating the enabled state
