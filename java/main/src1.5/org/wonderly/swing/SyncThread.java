@@ -119,7 +119,8 @@ public class SyncThread<R, P> implements Callable<R> {
 		try {
 			createdSubject = AccessController.doPrivileged( new PrivilegedExceptionAction<Subject>() {
 				public Subject run() throws Exception {
-					return Subject.getSubject( rctx[0] = AccessController.getContext() );
+					rctx[0] = AccessController.getContext();
+					return CurrentSubject.get( rctx[0] );
 				}
 			});
 			// Everything worked, so set the exception

@@ -72,7 +72,8 @@ public abstract class SwingWorker<T> {
 		ctxLoader = Thread.currentThread().getContextClassLoader();
 		subj = AccessController.doPrivileged( new PrivilegedExceptionAction<Subject>() {
 			public Subject run() throws Exception {
-				return Subject.getSubject( ctx = AccessController.getContext() );
+				ctx = AccessController.getContext();
+				return CurrentSubject.get( ctx );
 			}
 		});
 	}
